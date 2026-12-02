@@ -7,7 +7,8 @@ from utils.neo4j_logic import (concepts_concept_id_codes_get_logic, \
     concepts_concept_id_concepts_get_logic, \
     concepts_concept_id_definitions_get_logic, \
     concepts_concept_id_labels_get_logic, \
-    label_semantic_type_get_logic)
+    label_semantic_type_get_logic, \
+    concepts_concept_id_terms_get_logic)
 # Functions to validate query parameters
 from utils.http_error_string import get_404_error_string, validate_query_parameter_names, \
     validate_parameter_value_in_enum, validate_required_parameters, validate_parameter_is_numeric, \
@@ -455,33 +456,42 @@ def concepts_semantic_types_get(concept_id):
 
     return redirect_if_large(resp={"concept_id":concept_id,"semantic_types": result})
 
-@concepts_blueprint.route('<search>/nodeobjects', methods=['GET'])
-def concepts_concept_identifier_nodes_get(search):
+@concepts_blueprint.route('<concept_id>/terms', methods=['GET'])
+def concepts_terms_get(concept_id):
 
     """
-    Returns a "nodes" object representing a set of "Concept node" object.
-    Each Concept node object translates and consolidates information about a Concept node in the UBKG.
-    (Each Concept node is the origin of a subgraph that includes Code, Term, Definition, and Semantic Type nodes.)
-
-    :param search: A string that can correspond to one or more of the following:
-    1. The preferred term for a Concept.
-    2. A term linked to a Code that is linked to a Concept.
-    3. The CodeId of a Code that is linked to a Concept.
-    4. The CUI of a Concept.
+    Returns the set of term nodes linked to a concept.
     """
+
+    # Obtain a list of sab parameter values.
+    sab = parameter_as_list(param_name='sab')
+
+    # Validate parameter values against whitelist.
+    err = validate_param_string_chars(param_name='sab', param_values=sab)
+    if err != 'ok':
+        return make_response(err, 400)
+    sabupper = []
+    for s in sab:
+        sabupper.append(s.upper())
+
+    tty = parameter_as_list(param_name='tty')
+    ttyupper = []
+    for t in tty:
+        ttyupper.append(t.upper())
 
     neo4j_instance = current_app.neo4jConnectionHelper.instance()
 
-    result = concepts_identifier_node_get_logic(neo4j_instance, search=search)
-    iserr = result is None or result == {}
+    result = concepts_concept_id_terms_get_logic(neo4j_instance, concept_id=concept_id, sab=sabupper, tty=ttyupper)
+
+    iserr = result is None or result == []
     if not iserr:
-        nodeobjects = result.get('nodeobjects')
-        iserr = len(nodeobjects) == 0
+        terms = result.get('terms')
+        iserr = len(terms) == 0
 
     if iserr:
         # Empty result
-        err = get_404_error_string(prompt_string=f"No nodeobjects for concepts with identifier",
-                                   custom_request_path=f"'identifier' = '{search}'",
+        err = get_404_error_string(prompt_string=f"No terms for concepts with identifier",
+                                   custom_request_path=f"'identifier' = '{concept_id}'",
                                    timeout=neo4j_instance.timeout)
         return make_response(err, 404)
 
