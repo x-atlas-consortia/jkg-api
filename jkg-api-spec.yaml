@@ -1855,7 +1855,7 @@ components:
                 type: string
                 description: identifier for the semantic type
                 example: An organism having cellulose cell walls...
-              node_label:
+              semantic_type:
                 type: string
                 description: label for the Node_Label node associated with the semantic type
                 example: Plant
