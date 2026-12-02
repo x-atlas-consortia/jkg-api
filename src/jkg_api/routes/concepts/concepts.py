@@ -425,7 +425,7 @@ def concepts_subgraph_get():
     result = PathJSONSerializer(result).json
     return redirect_if_large(resp=result)
 
-@concepts_blueprint.route('<concept_id>/semantic_types', methods=['GET'])
+@concepts_blueprint.route('<concept_id>/semantic-types', methods=['GET'])
 def concepts_semantic_types_get(concept_id):
     """
     Returns the semantic types associated with a concept.
